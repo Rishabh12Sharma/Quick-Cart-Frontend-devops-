@@ -18,7 +18,7 @@ function NavbarComponent() {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      navigate(`/search?query=${encodeURIComponent(searchTerm)}`);
+      navigate(`/products/search?query=${encodeURIComponent(searchTerm)}`);
       setSearchTerm(""); // Clear the search input after submission
     }
   };
@@ -27,9 +27,15 @@ function NavbarComponent() {
     <nav className="navbar">
       <div className="navbar-content">
         {/* Brand */}
-        <Link to="/" className="navbar-brand">QuickCart</Link>
+        <Link to="/" className="navbar-brand d-flex align-items-center">
+          <img
+             src="/shopping-cart.png" alt="Logo" 
+            style={{ height: "30px", marginRight: "10px" }}
+          />
+          <span>QuickCart</span>
+        </Link>
 
-        {/* Search bar */}
+      
         <form className="navbar-search" onSubmit={handleSearch}>
           <input
             type="text"
@@ -42,11 +48,16 @@ function NavbarComponent() {
             🔍
           </button>
         </form>
-
+        
         {/* Links */}
         <div className="navbar-links">
           <Link to="/" className="navbar-link">Home</Link>
           <Link to="/about" className="navbar-link">About</Link>
+          {user && (
+            <Link to={`/orders/user/${user.userId}`} className="navbar-link">
+              My Orders
+            </Link>
+          )}
         </div>
 
         {/* Auth Links and Cart */}

@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getProductById, addReview } from "../api/api";
+import { getProductById, addReview, getReviewsByProductId } from "../api/api";
 import { CartContext } from "../context/CartContext";
 import { AuthContext } from "../context/AuthContext";
 import { Container, Row, Col, Button, Alert, Spinner, Form, ListGroup } from "react-bootstrap";
+import { deleteReview } from "../api/api";
 
 const ProductDetail = () => {
   const { productId } = useParams();
@@ -17,6 +18,7 @@ const ProductDetail = () => {
   const [reviews, setReviews] = useState([]);
   const [error, setError] = useState("");
 
+  // Fetch product details
   useEffect(() => {
     const fetchProduct = async () => {
       setLoading(true);
@@ -26,7 +28,6 @@ const ProductDetail = () => {
           setProduct(null);
         } else {
           setProduct(data);
-          setReviews(data.reviews || []);
         }
       } catch (error) {
         console.error("Error fetching product:", error);
@@ -37,6 +38,25 @@ const ProductDetail = () => {
     fetchProduct();
   }, [productId]);
 
+  // Fetch reviews for this product
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const data = await getReviewsByProductId(productId);
+        if (Array.isArray(data)) {
+          setReviews(data);  // Safely set the reviews if it's an array
+        } else {
+          setReviews([]);  // If not an array, set reviews as an empty array
+        }
+      } catch (error) {
+        console.error("Error fetching reviews:", error);
+        setReviews([]);  // In case of error, set reviews as empty array
+      }
+    };
+    fetchReviews();
+  }, [productId]);
+
+  // Add to cart
   const handleAddToCart = () => {
     if (!user) {
       alert("Please log in to add items to your cart.");
@@ -46,6 +66,7 @@ const ProductDetail = () => {
     addToCart(product);
   };
 
+  // Submit a review
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!user) {
@@ -53,24 +74,45 @@ const ProductDetail = () => {
       navigate("/login");
       return;
     }
-  
+
+    // Ensure user information is available
+    if (!user.userId || !user.name) {
+      console.error("User information is incomplete", user);
+      setError("Failed to submit review. Please log in again.");
+      return;
+    }
+
+    const newReview = {
+      rating,
+      comment,
+      userId: user.userId, // Change from user._id to user.userId
+      name: user.name,
+      productId: productId,
+    };
+
     try {
-      const newReview = {
-        rating,
-        comment,
-        userId: user._id, // Pass user ID
-        name: user.name,   // Pass user name
-      };
       const data = await addReview(productId, newReview);
-      setReviews([data, ...reviews]);
-      setRating(1);
+      console.log("Review submitted successfully:", data);  // Log to check review response
+      setReviews([data, ...reviews]);  // Add the new review to the top
+      setRating(5);
       setComment("");
-      setError("");
+      setError(""); // Clear error on success
     } catch (error) {
+      console.error("Error submitting review:", error);
       setError("Failed to submit review. Please try again.");
     }
   };
-  
+  const handleDeleteReview = async (reviewId) => {
+  if (!window.confirm("Are you sure you want to delete this review?")) return;
+
+  try {
+    await deleteReview(reviewId);
+    setReviews(reviews.filter((r) => r._id !== reviewId));
+  } catch (error) {
+    console.error("Error deleting review:", error);
+    setError("Failed to delete review. Try again.");
+  }
+};
 
   if (loading) {
     return (
@@ -123,14 +165,24 @@ const ProductDetail = () => {
           {reviews.length === 0 ? (
             <Alert variant="info">No reviews yet. Be the first to review!</Alert>
           ) : (
-            <ListGroup>
-              {reviews.map((review, index) => (
-                <ListGroup.Item key={index}>
-                  <strong>{review.name || "Anonymous"} - Rating: {review.rating}</strong>
-                  <p>{review.comment}</p>
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
+              <ListGroup>
+                {reviews.map((review, index) => (
+                  <ListGroup.Item key={index}>
+                    <strong>{review.name || "Anonymous"} - Rating: {review.rating}</strong>
+                    <p>{review.comment}</p>
+
+                    {user && review.userId === user.userId && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDeleteReview(review._id)}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </ListGroup.Item>
+                ))}
+              </ListGroup>
           )}
         </Col>
       </Row>

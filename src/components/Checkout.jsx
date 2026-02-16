@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState , useEffect} from 'react';
+import { useLocation , useNavigate} from 'react-router-dom';
 import { Container, Row, Col, Card, Image, Form, Button, Alert } from 'react-bootstrap';
+import { placeOrder }  from "../api/api"; // adjust path as needed
+import { AuthContext } from "../context/AuthContext";
+import { useContext } from "react";
 
 const Checkout = () => {
   const location = useLocation();
@@ -8,15 +11,47 @@ const Checkout = () => {
 
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
+  const { user } = useContext(AuthContext);
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Order submitted with payment:", paymentMethod);
-    console.log("Cart:", cart);
-    setSubmitted(true);
+    setError('');
+  
+    if (!user) {
+      setError("User not logged in");
+      return;
+    }
+  
+    const newOrder = {
+      userId: user.userId,
+      cart,
+      paymentMethod
+    };
+  
+    try {
+      const res = await placeOrder(newOrder); // ✅ Fix is here
+      console.log("✅ Order placed:", res);
+      setSubmitted(true);
+    } catch (err) {
+      console.error("❌ Failed to place order:", err);
+      setError("Failed to place order. Please try again.");
+    }
   };
+
+    const navigate = useNavigate();
+  
+    useEffect(() => {
+      if (submitted) {
+        const timer = setTimeout(() => {
+          navigate(`/orders/user/${user.userId}`);
+        }, 5000); // 5 seconds
+  
+        return () => clearTimeout(timer); // Cleanup timeout
+      }
+    }, [submitted, navigate, user.userId]);
 
   if (submitted) {
     return (
@@ -33,7 +68,7 @@ const Checkout = () => {
       <h2 className="text-center mb-4">Checkout Page</h2>
 
       {cart.length === 0 ? (
-        <p>Your cart is empty.</p>
+        <Alert variant="warning">Your cart is empty.</Alert>
       ) : (
         <>
           <Row>
@@ -50,8 +85,8 @@ const Checkout = () => {
                     />
                     <Card.Title>{item.name}</Card.Title>
                     <Card.Text>
-                      Quantity: {item.quantity} <br />
-                      Price per item: ₹{item.price} <br />
+                      Quantity: {item.quantity}<br />
+                      Price per item: ₹{item.price}<br />
                       <strong>Total: ₹{item.price * item.quantity}</strong>
                     </Card.Text>
                   </Card.Body>
@@ -62,6 +97,8 @@ const Checkout = () => {
 
           <hr />
           <h4 className="text-end">Grand Total: ₹{total}</h4>
+
+          {error && <Alert variant="danger">{error}</Alert>}
 
           <Form onSubmit={handleSubmit} className="mt-4">
             <h5>Select Payment Method</h5>

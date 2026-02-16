@@ -12,8 +12,8 @@ import { Routes, Route } from "react-router-dom";
 import Signup from "./components/Signup";
 import Checkout from "./components/Checkout";
 import Profile from "./components/Profile";
-
-
+import UserOrders from "./components/UserOrders";
+import SearchResults from "./components/SearchResults";
 
 
 function App() {
@@ -30,8 +30,10 @@ function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<Checkout />} />
-          <Route path="/profile" element={<Profile />} />  {/* Add Profile route */}
-          
+          <Route path="/profile" element={<Profile />} />  
+          <Route path="/orders/user/:userId" element={<UserOrders />} />
+          <Route path="/products/search" element={<SearchResults />} />
+          <Route path="*" element={<h1>404 - Not Found</h1>} />
         </Routes>
       </div>
       <Footer />
