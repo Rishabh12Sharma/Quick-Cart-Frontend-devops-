@@ -51,7 +51,7 @@ const Checkout = () => {
   
         return () => clearTimeout(timer); // Cleanup timeout
       }
-    }, [submitted, navigate, user.userId]);
+    }, [submitted, navigate, user?.userId]);
 
   if (submitted) {
     return (

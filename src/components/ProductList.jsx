@@ -22,27 +22,43 @@ const ProductList = () => {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
 
+  // ✅ FIXED: Safe async fetch (removes act warning)
   useEffect(() => {
+    let isMounted = true;
+
     const fetchProducts = async () => {
       setLoading(true);
       const data = await getProducts(selectedCategory);
-      setProducts(data);
-      setLoading(false);
+
+      if (isMounted) {
+        setProducts(data);
+        setLoading(false);
+      }
     };
+
     fetchProducts();
+
+    return () => {
+      isMounted = false;
+    };
   }, [selectedCategory]);
 
+  // ✅ Filtering logic (perfect already)
   useEffect(() => {
     const filtered = products.filter((product) => {
       const price = Number(product.price);
       const min = minPrice ? Number(minPrice) : 0;
       const max = maxPrice ? Number(maxPrice) : Infinity;
+
       const isWithinPriceRange = price >= min && price <= max;
+
       const isMatchingSearchQuery =
         searchQuery === "" ||
         product.name.toLowerCase().includes(searchQuery.toLowerCase());
+
       return isWithinPriceRange && isMatchingSearchQuery;
     });
+
     setFilteredProducts(filtered);
   }, [products, minPrice, maxPrice, searchQuery]);
 
@@ -56,6 +72,7 @@ const ProductList = () => {
     <div className="product-list-container">
       <div className="sidebar">
         <h3>Filters</h3>
+
         <div className="filter-group">
           <label>Category:</label>
           <select value={selectedCategory} onChange={handleCategoryChange}>
@@ -115,7 +132,9 @@ const ProductList = () => {
                   />
                   <div className="product-info">
                     <h3 className="product-name">{product.name}</h3>
-                    <p className="product-description">{product.description}</p>
+                    <p className="product-description">
+                      {product.description}
+                    </p>
                     <p className="product-price">₹{product.price}</p>
                   </div>
                 </div>
