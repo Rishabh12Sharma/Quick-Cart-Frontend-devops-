@@ -22,7 +22,6 @@ jobs:
       # 3️⃣ Install + Test
       - name: Install & Test
         run: |
-          cd frontend
           npm install
           npm test -- --watchAll=false
 
